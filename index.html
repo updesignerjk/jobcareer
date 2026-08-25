@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>한남대학교 취업역량 포트폴리오 자기보고식 탐색 시스템</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-light: #EEF2FF;
+            --gray-100: #F3F4F6;
+            --gray-200: #E5E7EB;
+            --gray-700: #374151;
+            --gray-900: #111827;
+            --success: #10B981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; }
+        body { background-color: #F9FAFB; color: var(--gray-900); display: flex; justify-content: center; padding: 20px 10px; }
+        .app-container { width: 100%; max-width: 580px; background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow: hidden; min-height: 90vh; display: flex; flex-direction: column; }
+        
+        .header { padding: 20px; text-align: center; border-bottom: 1px solid var(--gray-100); }
+        .header h1 { font-size: 19px; font-weight: 700; color: var(--gray-900); }
+        .header p { font-size: 12px; color: #6B7280; margin-top: 4px; }
+        
+        .start-screen { padding: 20px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+        .form-row { display: flex; gap: 10px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+        .form-group label { font-size: 13px; font-weight: 600; color: var(--gray-700); }
+        .btn-group { display: flex; gap: 6px; }
+        .btn-option { flex: 1; padding: 10px; border: 1px solid var(--gray-200); border-radius: 8px; background: white; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; }
+        .btn-option.active { background: var(--primary); color: white; border-color: var(--primary); }
+        select, input { padding: 10px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 13px; width: 100%; }
+        .info-box { background: var(--primary-light); padding: 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; color: var(--primary); }
+        
+        .survey-screen { display: none; padding: 20px; flex: 1; flex-direction: column; }
+        .progress-bar { height: 6px; background: var(--gray-200); border-radius: 3px; margin-bottom: 8px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
+        .progress-text { font-size: 12px; color: #6B7280; text-align: right; margin-bottom: 16px; font-weight: 600; }
+        .card { border: 1px solid var(--gray-200); border-radius: 12px; padding: 16px; margin-bottom: 16px; background: #FAFAFA; }
+        .card-badge { display: inline-block; padding: 4px 8px; background: var(--primary-light); color: var(--primary); font-size: 11px; font-weight: 700; border-radius: 6px; margin-bottom: 8px; }
+        .card-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; color: var(--gray-900); line-height: 1.4; }
+        .card-desc { font-size: 12px; color: #6B7280; line-height: 1.4; }
+        .score-options { display: flex; flex-direction: column; gap: 8px; }
+        .score-btn { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid var(--gray-200); border-radius: 8px; background: white; font-weight: 600; cursor: pointer; font-size: 13px; }
+        .score-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+        .score-btn.selected { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .result-screen { display: none; padding: 20px; flex: 1; flex-direction: column; gap: 14px; }
+        .tab-menu { display: flex; border-bottom: 2px solid var(--gray-200); margin-bottom: 6px; }
+        .tab-btn { flex: 1; padding: 10px 4px; text-align: center; font-size: 12px; font-weight: 700; color: #6B7280; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+        .tab-content { display: none; flex-direction: column; gap: 14px; }
+        .tab-content.active { display: flex; }
+
+        .result-card { background: var(--primary); color: white; border-radius: 14px; padding: 16px; text-align: center; }
+        .result-score { font-size: 32px; font-weight: 800; margin: 6px 0; }
+        .result-badge { background: rgba(255,255,255,0.2); display: inline-block; padding: 4px 12px; border-radius: 16px; font-size: 12px; font-weight: 600; }
+
+        .chart-box { background: white; border: 1px solid var(--gray-200); border-radius: 12px; padding: 14px; page-break-inside: avoid; }
+        .chart-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; text-align: center; color: var(--gray-900); }
+        
+        .diff-summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 4px; }
+        .diff-card { background: #F9FAFB; border: 1px solid var(--gray-200); border-radius: 8px; padding: 10px; text-align: center; }
+        .diff-card-title { font-size: 11px; color: #6B7280; font-weight: 600; }
+        .diff-card-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+        .text-up { color: #10B981; }
+        .text-down { color: #EF4444; }
+
+        .category-summary { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+        .category-item { border: 1px solid var(--gray-200); border-radius: 10px; padding: 12px; background: #F9FAFB; border-left-width: 5px; page-break-inside: avoid; }
+        
+        .cat-border-0 { border-left-color: #8B5CF6; }
+        .cat-border-1 { border-left-color: #3B82F6; }
+        .cat-border-2 { border-left-color: #10B981; }
+        .cat-border-3 { border-left-color: #F59E0B; }
+        .cat-border-4 { border-left-color: #EC4899; }
+
+        .category-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; border-bottom: 1px solid var(--gray-200); padding-bottom: 6px; }
+        .category-title-text { font-size: 14px; font-weight: 700; color: var(--gray-900); }
+        .category-score { color: var(--primary); font-weight: 700; font-size: 13px; }
+        .category-desc-box { font-size: 12px; color: var(--gray-700); line-height: 1.5; margin-top: 6px; }
+        .category-desc-box p { margin-bottom: 4px; }
+
+        .rec-program-tag { background: #EEF2FF; border-left: 3px solid var(--primary); padding: 8px 10px; margin-top: 8px; border-radius: 4px; font-size: 12px; color: #374151; }
+        .rec-program-tag strong { color: var(--primary); }
+
+        .demand-list { display: flex; flex-direction: column; gap: 8px; }
+        .demand-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; background: #F9FAFB; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 13px; }
+        .demand-rank { font-weight: 800; color: var(--primary); width: 28px; }
+        .demand-name { flex: 1; font-weight: 600; color: var(--gray-900); padding: 0 8px; }
+        .demand-badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; color: white; }
+
+        .counsel-box { background: #FEF3C7; border: 1px solid #F59E0B; border-radius: 12px; padding: 16px; margin-top: 10px; }
+        .counsel-title { font-size: 14px; font-weight: 700; color: #92400E; margin-bottom: 8px; }
+        
+        .btn-main { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .btn-success { width: 100%; padding: 14px; background: var(--success); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .btn-secondary { width: 100%; padding: 12px; background: var(--gray-100); color: var(--gray-700); border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+        .action-btn-group { display: flex; gap: 8px; width: 100%; }
+
+        .pdf-export-mode { padding: 10px !important; background: white !important; }
+        .pdf-export-mode .action-btn-group, .pdf-export-mode .tab-menu, .pdf-export-mode .counsel-box { display: none !important; }
+
+        @media print {
+            body { background-color: white; padding: 0; }
+            .app-container { max-width: 100%; border: none; box-shadow: none; }
+            .tab-menu, .btn-main, .btn-success, .btn-secondary, .action-btn-group, .counsel-box, #startScreen, #surveyScreen { display: none !important; }
+            .tab-content { display: flex !important; page-break-after: always; break-after: page; }
+            .tab-content:last-child { page-break-after: auto; break-after: auto; }
+            .chart-box { page-break-inside: avoid; break-inside: avoid; margin-bottom: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="reportArea">
+    <div class="header">
+        <h1>한남대학교 취업역량 포트폴리오 자기보고식 탐색</h1>
+        <p>대학일자리플러스센터 진로·취업 맞춤형 포트폴리오 솔루션</p>
+    </div>
+
+    <!-- 1. 사전 기본 정보 입력 화면 -->
+    <div id="startScreen" class="start-screen">
+        <div class="form-group">
+            <label>평가 시점 (사전/사후) *</label>
+            <div class="btn-group">
+                <div class="btn-option active" id="typePre" onclick="selectEvaluationType('pre')">사전 평가</div>
+                <div class="btn-option" id="typePost" onclick="selectEvaluationType('post')">사후 평가</div>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>학번 *</label>
+                <input type="text" id="studentNumber" placeholder="예: 20230001">
+            </div>
+            <div class="form-group">
+                <label>이름 *</label>
+                <input type="text" id="studentName" placeholder="예: 홍길동">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>성별 *</label>
+                <div class="btn-group">
+                    <div class="btn-option active" onclick="selectGender(this)">남성</div>
+                    <div class="btn-option" onclick="selectGender(this)">여성</div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>학년/구분 *</label>
+                <select id="gradeSelect">
+                    <option>1학년</option>
+                    <option>2학년</option>
+                    <option selected>3학년</option>
+                    <option>4학년</option>
+                    <option>졸업생/취준생</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>단과대학 *</label>
+                <select id="collegeSelect" onchange="updateDepartments()"></select>
+            </div>
+            <div class="form-group">
+                <label>학과/전공 *</label>
+                <select id="deptSelect"></select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>현재 진로 준비 단계 *</label>
+            <select id="careerStage">
+                <option>진로 미결정</option>
+                <option selected>진로/직무 탐색 중</option>
+                <option>타깃 기업/직무 확정</option>
+                <option>서류/면접 실전 응시 중</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>평가일</label>
+            <input type="text" id="todayDate" readonly>
+        </div>
+
+        <div class="info-box">
+            <strong>사전-사후 역량 변화 분석 안내</strong><br>
+            • 컨설팅/비교과 프로그램 참여 전(사전)과 참여 후(사후)에 각각 진단을 실시합니다.<br>
+            • 진단 완료 후 본인의 부족한 역량을 보완하는 맞춤형 비교과 프로그램 수강 신청 및 상담 신청이 가능합니다.
+        </div>
+
+        <button class="btn-main" onclick="startSurvey()">탐색 시작하기 (총 50문항)</button>
+    </div>
+
+    <!-- 2. 문항 진행 화면 -->
+    <div id="surveyScreen" class="survey-screen">
+        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+        <div id="progressText" class="progress-text">문항 1 / 50 (2%)</div>
+
+        <div class="card">
+            <span id="cardBadge" class="card-badge">자기분석력 (1/10)</span>
+            <h2 id="cardTitle" class="card-title">문항 내용이 들어갑니다.</h2>
+            <p id="cardDesc" class="card-desc">지표 설명이 들어갑니다.</p>
+        </div>
+
+        <div class="score-options">
+            <button class="score-btn" data-score="5" onclick="answerScore(5)"><span>매우 그렇다</span> <span>5점</span></button>
+            <button class="score-btn" data-score="4" onclick="answerScore(4)"><span>그렇다</span> <span>4점</span></button>
+            <button class="score-btn" data-score="3" onclick="answerScore(3)"><span>보통이다</span> <span>3점</span></button>
+            <button class="score-btn" data-score="2" onclick="answerScore(2)"><span>그렇지 않다</span> <span>2점</span></button>
+            <button class="score-btn" data-score="1" onclick="answerScore(1)"><span>전혀 그렇지 않다</span> <span>1점</span></button>
+            <button class="score-btn" data-score="0" onclick="answerScore(0)"><span>전혀 해당 없음</span> <span>0점</span></button>
+        </div>
+
+        <button id="prevBtn" class="btn-secondary" style="margin-top: 14px; display: none;" onclick="prevQuestion()">← 이전 문항으로</button>
+    </div>
+
+    <!-- 3. 탐색 결과 화면 -->
+    <div id="resultScreen" class="result-screen">
+        <div class="tab-menu">
+            <div id="tabBtnPersonal" class="tab-btn active" onclick="switchResultTab('personal')">개인 역량 변화</div>
+            <div id="tabBtnDemand" class="tab-btn" onclick="switchResultTab('demand')">맞춤 비교과 수요 & 상담신청</div>
+        </div>
+
+        <!-- 3-A. 개인별 사전-사후 탐색 결과 페이지 -->
+        <div id="tabPersonal" class="tab-content active">
+            <div class="result-card">
+                <p style="font-size: 12px; opacity: 0.9;" id="personalStudentInfo">학생 정보</p>
+                <div id="totalScore" class="result-score">0 / 250점</div>
+                <div id="scoreBadge" class="result-badge">탐색 분석 중</div>
+            </div>
+
+            <div id="diffSummaryBox" class="chart-box" style="display: none;">
+                <div class="chart-title">상담 및 프로그램 이용 후 역량 성장 지표</div>
+                <div class="diff-summary-grid">
+                    <div class="diff-card">
+                        <div class="diff-card-title">사전 평가 총점</div>
+                        <div id="preTotalVal" class="diff-card-val">0점</div>
+                    </div>
+                    <div class="diff-card">
+                        <div class="diff-card-title">사후 평가 총점</div>
+                        <div id="postTotalVal" class="diff-card-val">0점</div>
+                    </div>
+                    <div class="diff-card" style="grid-column: span 2;">
+                        <div class="diff-card-title">전체 역량 향상도</div>
+                        <div id="diffTotalVal" class="diff-card-val text-up">+0점 (▲0%)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <div id="radarChartTitle" class="chart-title">5대 역량 탐색 결과 (사전 vs 사후 비교)</div>
+                <canvas id="personalRadarChart"></canvas>
+            </div>
+
+            <div class="chart-box">
+                <div class="chart-title">지표별 점수 변화 및 맞춤 피드백</div>
+                <div id="categorySummary" class="category-summary"></div>
+            </div>
+
+            <div class="action-btn-group">
+                <button class="btn-main" onclick="printReport()">결과 보고서 인쇄</button>
+                <button class="btn-success" onclick="downloadPDF()">PDF로 다운로드</button>
+            </div>
+        </div>
+
+        <!-- 3-B. 개인 맞춤 비교과 수요 및 상담 신청 페이지 -->
+        <div id="tabDemand" class="tab-content">
+            <div class="chart-box">
+                <div class="chart-title">나의 취약 역량 보완 맞춤 비교과 추천 TOP 3</div>
+                <div id="personalDemandList" class="demand-list"></div>
+            </div>
+
+            <!-- 상담 신청 입력 영역 -->
+            <div class="counsel-box">
+                <div class="counsel-title">📅 1:1 진로·취업 맞춤 상담 신청</div>
+                <p style="font-size: 12px; color: #78350F; margin-bottom: 10px;">
+                    진단된 역량 점수를 바탕으로 컨설턴트와 1:1 상담을 진행합니다. 희망 일정을 선택해 주세요.
+                </p>
+                <div class="form-group">
+                    <label style="color: #78350F;">상담 희망 일시 *</label>
+                    <input type="datetime-local" id="counselSchedule">
+                </div>
+                <button class="btn-main" id="submitBtn" style="margin-top: 12px; background: #D97706;" onclick="submitFinalData()">구글 스프레드시트 연동 및 제출 완료</button>
+            </div>
+
+            <button class="btn-secondary" onclick="restartSurvey()">새로운 탐색 시작</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 🔗 요청하신 구글 앱스 스크립트 웹 앱 URL 반영 완료
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxRhCrz0OGmT5A81w8gG_MrNKSr_32w81rgpNTIC72shXT7oWqxNqppL2xwvsqsg2-I/exec";
+
+    let totalRespondents = 0;
+    const competencyColors = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899'];
+    let evaluationType = 'pre';
+
+    const hannamUniversityData = {
+        university: "한남대학교",
+        year: 2026,
+        colleges: [
+            { 
+                college: "문과대학", 
+                departments: ["자유전공학부", "국어국문창작학과", "영어영문학과", "디지털영어콘텐츠학과", "일어일문학과", "프랑스어문학과", "문헌정보학과", "사학과", "기독교학과"] 
+            },
+            { 
+                college: "사범대학", 
+                departments: ["국어교육과", "영어교육과", "교육학과", "역사교육과", "미술교육과", "수학교육과"] 
+            },
+            { 
+                college: "공과대학", 
+                departments: ["자유전공학부", "정보통신공학과", "전기전자공학과", "멀티미디어공학과", "건축학과", "건축공학과", "건설환경공학과", "기계공학과", "화학공학과"] 
+            },
+            { 
+                college: "인공지능대학", 
+                departments: ["자유전공학부", "컴퓨터공학과", "AI융합학과", "산업정보공학과", "AI데이터사이언스학과", "나노반도체소재공학과", "AI로봇융합공학과", "수학과"] 
+            },
+            { 
+                college: "경상대학", 
+                departments: ["자유전공학부", "경영학과", "회계학과", "무역물류학과", "경제학과", "중국경제통상학과", "호텔항공경영학과", "경영정보학과"] 
+            },
+            { 
+                college: "사회과학대학", 
+                departments: ["자유전공학부", "행정학과", "경찰학과", "정치언론학과", "사회복지학과", "아동복지학과", "상담심리학과", "사회적경제기업학과", "법학부(법학전공)", "법학부(법무법학전공)"] 
+            },
+            { 
+                college: "생명나노과학대학", 
+                departments: ["자유전공학부", "생명시스템과학과", "식품영양학과", "화학과", "스포츠과학과", "바이오제약공학과", "간호학과", "코스메틱사이언스학과"] 
+            },
+            { 
+                college: "아트&디자인테크놀로지대학", 
+                departments: ["융합디자인학과", "회화과", "패션디자인학과", "미디어영상학과"] 
+            },
+            { 
+                college: "린튼국제학부", 
+                departments: ["글로벌비즈니스전공", "글로벌미디어컬쳐전공"] 
+            },
+            { 
+                college: "탈메이지교양융합대학", 
+                departments: ["자유전공학부", "창의융합학부", "교양학부"] 
+            }
+        ]
+    };
+
+    const programMapping = {
+        "자기분석력": "강점-직무 매칭 특강 및 진로 로드맵 수립 워크숍",
+        "직무분석력": "직무탐색 박람회 및 직무기술서(JD) 상세 분석 교육",
+        "산업분석력": "산업 트렌드 분석 및 최신 산업구조 이해 세미나",
+        "기업분석력": "기업정보 수집 및 사업보고서/인재상 분석 워크숍",
+        "서류경쟁력": "START/CAR 경험 구조화 실습 및 서류 1:1 클리닉"
+    };
+
+    const scoreInterpretation = {
+        veryHigh: { label: "매우 높음", meaning: "준비도가 체계적이며 상담 시 구체적 전략 수립 단계로 바로 연결 가능" },
+        high: { label: "높음", meaning: "기본 준비가 잘 되어 있으나 일부 항목에서 세부 보완 필요" },
+        average: { label: "보통", meaning: "준비의 기초는 있으나 깊이가 부족함 → 상담에서 방향성 설정이 필요" },
+        low: { label: "낮음", meaning: "역량 형성이 미흡 → 기초 정보 제공 및 학습계획 수립이 우선" },
+        veryLow: { label: "매우 낮음", meaning: "진로·직무 이해의 출발 단계 → 탐색 프로그램·기초 상담 우선" }
+    };
+
+    const preProgramGuide = {
+        "자기분석력": { veryHigh: "강점 기반 경력로드맵 설계, 퍼스널브랜딩 워크숍", high: "강점-직무 매칭 특강, 진로 로드맵 구체화", average: "진로탐색 워크숍, 가치관·흥미검사 해석", low: "진로적성 검사(MBTI·Holland), 경험회고 워크숍", veryLow: "진로기초 캠프, 성격검사 기반 진로지도" },
+        "직무분석력": { veryHigh: "직무 실전 아카데미, 직무 부트캠프", high: "직무역량 강화 교육, NCS 직무특강", average: "직무탐색 박람회, 직무로드맵 특강", low: "직무 기초특강, 직무별 역할 이해", veryLow: "직무개요 설명회, 직무분류 체계 이해" },
+        "산업분석력": { veryHigh: "산업전망 세미나, 산업-직무 연계 전략 특강", high: "산업 트렌드 분석 교육, 산업별 전문가 초청", average: "산업별 취업설명회, 산업분석 실습", low: "산업 소개 기본 세미나, 산업구조 이해", veryLow: "직업세계 이해 프로그램, 산업 기초 구조 특강" },
+        "기업분석력": { veryHigh: "기업분석 실전클래스, 타깃기업 집중 멘토링", high: "기업탐방 프로그램, 취업선배 멘토링", average: "기업정보 수집법 교육, 인재상 분석 워크숍", low: "기업 기본정보 이해 교육", veryLow: "기업 탐색 기초 프로그램, 관심기업 발굴" },
+        "서류경쟁력": { veryHigh: "자기소개서·이력서 클리닉(심화)", high: "자기소개서 완성도 향상 교육", average: "START/CAR 구조화 실습", low: "서류작성 기초 교육", veryLow: "자기소개서 입문, 경험 목록화" }
+    };
+
+    const postProgramGuide = {
+        "자기분석력": { veryHigh: "자기분석 완수! 입사지원서 및 면접 브랜딩 언어 어필", high: "핵심 강점 정립. 실전 모의면접 연습 권장", average: "기초 방향 완료. 심화 경력 로드맵 수립", low: "1:1 심층 심리·진로 상담을 통한 동기부여 점검", veryLow: "추가 상담 및 경험 회고 워크숍 재참여" },
+        "직무분석력": { veryHigh: "직무 이해 완료! 실무 프로젝트로 역량 입증", high: "타깃 직무 KSA 이해 우수. JD 분석 시행", average: "현직자 멘토링 신청을 통한 실무 프로세스 체득", low: "직무 부트캠프나 기초 직무 특강 추가 수강", veryLow: "상담사와 취업 지망 직무 가이드 재점검" },
+        "산업분석력": { veryHigh: "산업 생태계 이해 완료! 산업 이슈 연계 작성", high: "산업 트렌드 파악 우수. 대표 기업 사업보고서 분석", average: "최신 산업 뉴스 스크랩 및 세미나 활용", low: "산업 트렌드 분석 세미나 추가 이수 권장", veryLow: "기초 산업 안내 자료집 및 세미나 학습" },
+        "기업분석력": { veryHigh: "기업 완벽 분석! ESG, 비즈니스 모델 반영 지원", high: "경쟁사 간 차별점 분석을 통해 면접 구체화", average: "기업 인재상과 나의 경험 매칭 실습", low: "기업 탐방 프로그램 및 취업선배 멘토링 신청", veryLow: "관심 기업 리스트 3~5개 선정 후 기본 정보 수집" },
+        "서류경쟁력": { veryHigh: "실전 서류 준비 완료! 주요 기업 적극 지원", high: "STAR 기법 적용 완료. 1:1 서류 첨삭 권장", average: "성과 중심 수치화 표현 보완", low: "서류작성 기초 클리닉 참여", veryLow: "경험 목록화부터 가독성 개선 재시도" }
+    };
+
+    const careerCompetencyAssessment = {
+        "자기분석력": { description: "자신의 강점, 가치관, 성격 및 현재 역량 수준에 대한 이해도", questions: [ {"no": 1, "question": "나의 강점·약점을 구체적 사례와 함께 설명할 수 있다."}, {"no": 2, "question": "선호하는 업무 스타일을 명확히 알고 있다."}, {"no": 3, "question": "진로 선택 시 중요한 가치관을 알고 있다."}, {"no": 4, "question": "경험을 통해 강화된 역량을 설명할 수 있다."}, {"no": 5, "question": "잘하는 것과 좋아하는 것을 구분하여 이해하고 있다."}, {"no": 6, "question": "스트레스 상황에서의 내 반응 패턴을 알고 있다."}, {"no": 7, "question": "관심 분야와 나의 강점의 연결성을 설명할 수 있다."}, {"no": 8, "question": "나의 학습 스타일을 명확히 알고 있다."}, {"no": 9, "question": "장기적 커리어 목표를 설정하고 있다."}, {"no": 10, "question": "목표 대비 나의 현재 역량 수준을 인식하고 있다."} ] },
+        "직무분석력": { description: "타깃 직무의 핵심과업, KSA, 최신 트렌드 및 필요 역량 파악 수준", questions: [ {"no": 11, "question": "관심 직무의 주요 업무를 설명할 수 있다."}, {"no": 12, "question": "해당 직무에 필요한 핵심역량(KSA)을 알고 있다."}, {"no": 13, "question": "관심 직무의 하루 업무 흐름을 알고 있다."}, {"no": 14, "question": "필수역량과 우대역량을 구분할 수 있다."}, {"no": 15, "question": "필요한 전공·기술·지식을 알고 있다."}, {"no": 16, "question": "동일 직무라도 기업별 역할 차이를 이해하고 있다."}, {"no": 17, "question": "나의 경험과 관심 직무를 연결해 설명할 수 있다."}, {"no": 18, "question": "직무 관련 최신 트렌드를 알고 있다."}, {"no": 19, "question": "직무 관련 실습·프로젝트 경험을 1개 이상 보유하고 있다."}, {"no": 20, "question": "직무 관련 자격증·기술의 필요성을 판단할 수 있다."} ] },
+        "산업분석력": { description: "관심 산업의 생태계, 변화 요인, 채용 경향 및 글로벌 흐름 이해도", questions: [ {"no": 21, "question": "관심 산업의 구조(가치사슬·생태계)를 이해하고 있다."}, {"no": 22, "question": "산업의 최신 트렌드·이슈를 파악하고 있다."}, {"no": 23, "question": "산업 내 주요 기업과 구조를 알고 있다."}, {"no": 24, "question": "산업 변화 요인(기술·정책·사회 등)을 설명할 수 있다."}, {"no": 25, "question": "산업의 성장성과 위험 요인을 판단할 수 있다."}, {"no": 26, "question": "산업 내 직무의 수행 환경을 이해하고 있다."}, {"no": 27, "question": "산업에서의 커리어 경로를 알고 있다."}, {"no": 28, "question": "산업에 영향을 주는 글로벌 요인을 알고 있다."}, {"no": 29, "question": "산업별 인재상이나 채용 경향을 이해하고 있다."}, {"no": 30, "question": "산업 변화에 대비한 학습·경험 계획을 인식하고 있다."} ] },
+        "기업분석력": { description: "타깃 기업의 비즈니스 모델, 경쟁력, 조직문화 및 채용 프로세스 파악", questions: [ {"no": 31, "question": "관심 기업의 사업 분야·제품·서비스를 알고 있다."}, {"no": 32, "question": "경쟁사와 차별점을 설명할 수 있다."}, {"no": 33, "question": "기업의 최신 뉴스·이슈를 파악하고 있다."}, {"no": 34, "question": "조직문화와 인재상을 알고 있다."}, {"no": 35, "question": "기업의 성장세·안정성을 판단할 수 있다."}, {"no": 36, "question": "ESG·윤리경영 등 비재무 요소를 이해하고 있다."}, {"no": 37, "question": "기업의 채용 방식과 평가 프로세스를 알고 있다."}, {"no": 38, "question": "기업별 직무 역할 차이를 이해하고 있다."}, {"no": 39, "question": "기업 요구역량과 나의 역량을 연결해 설명할 수 있다."}, {"no": 40, "question": "기업 맞춤형 서류·면접 준비를 하고 있다."} ] },
+        "서류경쟁력": { description: "자기소개서 작성, 경험 구조화, 이력서 정리 및 가독성·논리성 수준", questions: [ {"no": 41, "question": "자기소개서 문항 의도를 이해하고 있다."}, {"no": 42, "question": "자기소개서 START·CAR 등 구조화된 작성이 가능하다."}, {"no": 43, "question": "직무 관련 경험을 효과적으로 선별해 활용하고 있다."}, {"no": 44, "question": "수치·성과 중심으로 구체적인 문장을 작성할 수 있다."}, {"no": 45, "question": "모호한 표현 없이 명확하게 작성하고 있다."}, {"no": 46, "question": "문항별로 차별화된 경험을 제시할 수 있다."}, {"no": 47, "question": "기업·산업·직무 기반의 지원동기를 작성할 수 있다."}, {"no": 48, "question": "이력서 항목을 체계적으로 정리하고 있다."}, {"no": 49, "question": "문장력·가독성·논리성을 스스로 점검할 수 있다."}, {"no": 50, "question": "기업별 맞춤형 수정이 가능하다."} ] }
+    };
+
+    let flatQuestions = [];
+    Object.keys(careerCompetencyAssessment).forEach(category => {
+        const catData = careerCompetencyAssessment[category];
+        catData.questions.forEach((q, idx) => {
+            flatQuestions.push({ category: category, description: catData.description, catNo: idx + 1, no: q.no, question: q.question });
+        });
+    });
+
+    let currentIdx = 0;
+    let scores = [];
+    let selectedGender = "남성";
+    let personalCatScores = {};
+    let personalTotalSum = 0;
+    let personalRadarChart;
+
+    document.getElementById('todayDate').value = new Date().toISOString().slice(0, 10);
+
+    function selectEvaluationType(type) {
+        evaluationType = type;
+        document.getElementById('typePre').classList.remove('active');
+        document.getElementById('typePost').classList.remove('active');
+        if (type === 'pre') document.getElementById('typePre').classList.add('active');
+        else document.getElementById('typePost').classList.add('active');
+    }
+
+    function initHannamUniversitySelect() {
+        const collegeSelect = document.getElementById('collegeSelect');
+        collegeSelect.innerHTML = '';
+        hannamUniversityData.colleges.forEach((c) => {
+            const opt = document.createElement('option');
+            opt.value = c.college;
+            opt.innerText = c.college;
+            collegeSelect.appendChild(opt);
+        });
+        updateDepartments();
+    }
+
+    function updateDepartments() {
+        const collegeSelect = document.getElementById('collegeSelect');
+        const deptSelect = document.getElementById('deptSelect');
+        deptSelect.innerHTML = '';
+        const collegeObj = hannamUniversityData.colleges.find(c => c.college === collegeSelect.value);
+        if (collegeObj && collegeObj.departments) {
+            collegeObj.departments.forEach(dept => {
+                const opt = document.createElement('option');
+                opt.value = dept;
+                opt.innerText = dept;
+                deptSelect.appendChild(opt);
+            });
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        initHannamUniversitySelect();
+    });
+
+    function selectGender(el) {
+        document.querySelectorAll('.form-group .btn-group .btn-option').forEach(btn => {
+            if(btn.id !== 'typePre' && btn.id !== 'typePost') btn.classList.remove('active');
+        });
+        el.classList.add('active');
+        selectedGender = el.innerText;
+    }
+
+    function getStudentIdentifier() {
+        const num = document.getElementById('studentNumber').value.trim();
+        const name = document.getElementById('studentName').value.trim();
+        if (!num || !name) return "";
+        return `${num} ${name}`;
+    }
+
+    function startSurvey() {
+        const studentNumber = document.getElementById('studentNumber').value.trim();
+        const studentName = document.getElementById('studentName').value.trim();
+
+        if (!studentNumber) {
+            alert('학번을 입력해주세요.');
+            document.getElementById('studentNumber').focus();
+            return;
+        }
+        if (!studentName) {
+            alert('이름을 입력해주세요.');
+            document.getElementById('studentName').focus();
+            return;
+        }
+
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('surveyScreen').style.display = 'flex';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = flatQuestions[currentIdx];
+        document.getElementById('cardBadge').innerText = `${q.category} (${q.catNo}/10)`;
+        document.getElementById('cardTitle').innerText = `NO.${q.no} ${q.question}`;
+        document.getElementById('cardDesc').innerText = q.description;
+        
+        const pct = Math.round(((currentIdx + 1) / flatQuestions.length) * 100);
+        document.getElementById('progressFill').style.width = pct + '%';
+        document.getElementById('progressText').innerText = `문항 ${currentIdx + 1} / ${flatQuestions.length} (${pct}%)`;
+
+        document.getElementById('prevBtn').style.display = currentIdx > 0 ? 'block' : 'none';
+
+        const previousScore = scores[currentIdx];
+        document.querySelectorAll('.score-btn').forEach(btn => {
+            btn.classList.remove('selected');
+            if (previousScore !== undefined && parseInt(btn.getAttribute('data-score')) === previousScore) {
+                btn.classList.add('selected');
+            }
+        });
+    }
+
+    function answerScore(score) {
+        scores[currentIdx] = score;
+        currentIdx++;
+        if (currentIdx < flatQuestions.length) {
+            showQuestion();
+        } else {
+            processResult();
+            showResults();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentIdx > 0) {
+            currentIdx--;
+            showQuestion();
+        }
+    }
+
+    function processResult() {
+        const categories = Object.keys(careerCompetencyAssessment);
+        categories.forEach(cat => personalCatScores[cat] = 0);
+        flatQuestions.forEach((q, index) => {
+            personalCatScores[q.category] += scores[index];
+        });
+        personalTotalSum = scores.reduce((a, b) => a + b, 0);
+
+        const studentId = getStudentIdentifier();
+        const surveyRecord = { scores: personalCatScores, total: personalTotalSum, date: new Date().toISOString().slice(0, 10) };
+        if (evaluationType === 'pre') {
+            localStorage.setItem(`hnu_survey_pre_${studentId}`, JSON.stringify(surveyRecord));
+        } else {
+            localStorage.setItem(`hnu_survey_post_${studentId}`, JSON.stringify(surveyRecord));
+        }
+    }
+
+    function showResults() {
+        document.getElementById('surveyScreen').style.display = 'none';
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('resultScreen').style.display = 'flex';
+
+        renderPersonalResult();
+        renderDemandResult();
+    }
+
+    function switchResultTab(tabType) {
+        document.getElementById('tabBtnPersonal').classList.remove('active');
+        document.getElementById('tabBtnDemand').classList.remove('active');
+        document.getElementById('tabPersonal').classList.remove('active');
+        document.getElementById('tabDemand').classList.remove('active');
+
+        if (tabType === 'personal') {
+            document.getElementById('tabBtnPersonal').classList.add('active');
+            document.getElementById('tabPersonal').classList.add('active');
+        } else if (tabType === 'demand') {
+            document.getElementById('tabBtnDemand').classList.add('active');
+            document.getElementById('tabDemand').classList.add('active');
+        }
+    }
+
+    function renderPersonalResult() {
+        const categories = Object.keys(careerCompetencyAssessment);
+        const studentId = getStudentIdentifier();
+
+        document.getElementById('totalScore').innerText = `${personalTotalSum} / 250점`;
+        const evalText = evaluationType === 'pre' ? '사전 평가' : '사후 평가';
+        document.getElementById('personalStudentInfo').innerText = `${studentId} (${evalText}) | ${document.getElementById('collegeSelect').value} (${document.getElementById('deptSelect').value})`;
+
+        const badgeEl = document.getElementById('scoreBadge');
+        if (personalTotalSum >= 205) badgeEl.innerText = "매우 우수 (구체적 실전 전략 단계)";
+        else if (personalTotalSum >= 155) badgeEl.innerText = "우수 (세부 역량 보완 단계)";
+        else if (personalTotalSum >= 105) badgeEl.innerText = "보통 (방향성 설정 단계)";
+        else badgeEl.innerText = "기초 (진로/직무 기초 탐색 단계)";
+
+        let preScores = null;
+        let preTotal = 0;
+        const storedPre = localStorage.getItem(`hnu_survey_pre_${studentId}`);
+        if (storedPre) {
+            const parsed = JSON.parse(storedPre);
+            preScores = parsed.scores;
+            preTotal = parsed.total;
+        }
+
+        const diffSummaryBox = document.getElementById('diffSummaryBox');
+        if (evaluationType === 'post' || storedPre) {
+            diffSummaryBox.style.display = 'block';
+            const curPreTotal = (evaluationType === 'pre') ? personalTotalSum : preTotal;
+            const curPostTotal = (evaluationType === 'post') ? personalTotalSum : (JSON.parse(localStorage.getItem(`hnu_survey_post_${studentId}`))?.total || 0);
+
+            document.getElementById('preTotalVal').innerText = `${curPreTotal}점`;
+            document.getElementById('postTotalVal').innerText = `${curPostTotal}점`;
+            
+            const diffTotal = curPostTotal - curPreTotal;
+            const pctTotal = curPreTotal > 0 ? ((diffTotal / curPreTotal) * 100).toFixed(1) : 0;
+            const diffClass = diffTotal >= 0 ? 'text-up' : 'text-down';
+            const sign = diffTotal >= 0 ? '+' : '';
+            document.getElementById('diffTotalVal').className = `diff-card-val ${diffClass}`;
+            document.getElementById('diffTotalVal').innerText = `${sign}${diffTotal}점 (${sign}${pctTotal}%)`;
+        } else {
+            diffSummaryBox.style.display = 'none';
+        }
+
+        const datasets = [];
+        if (evaluationType === 'post' && preScores) {
+            datasets.push({ label: '사전 평가', data: categories.map(c => preScores[c] || 0), backgroundColor: 'rgba(156, 163, 175, 0.2)', borderColor: '#9CA3AF', pointBackgroundColor: '#9CA3AF' });
+            datasets.push({ label: '사후 평가', data: categories.map(c => personalCatScores[c] || 0), backgroundColor: 'rgba(79, 70, 229, 0.3)', borderColor: '#4F46E5', pointBackgroundColor: '#4F46E5' });
+        } else {
+            datasets.push({ label: '현재 역량 점수', data: categories.map(c => personalCatScores[c] || 0), backgroundColor: 'rgba(79, 70, 229, 0.3)', borderColor: '#4F46E5', pointBackgroundColor: '#4F46E5' });
+        }
+
+        if (personalRadarChart) personalRadarChart.destroy();
+        personalRadarChart = new Chart(document.getElementById('personalRadarChart'), {
+            type: 'radar',
+            data: { labels: categories, datasets: datasets },
+            options: { scales: { r: { min: 0, max: 50, ticks: { stepSize: 10 } } }, plugins: { legend: { display: true, position: 'bottom' } } }
+        });
+
+        const summaryContainer = document.getElementById('categorySummary');
+        summaryContainer.innerHTML = '';
+
+        categories.forEach((cat, idx) => {
+            const currentScore = personalCatScores[cat] || 0;
+            let levelKey = "veryLow";
+            if (currentScore >= 41) levelKey = "veryHigh";
+            else if (currentScore >= 31) levelKey = "high";
+            else if (currentScore >= 21) levelKey = "average";
+            else if (currentScore >= 11) levelKey = "low";
+
+            const interp = scoreInterpretation[levelKey];
+            const feedbackLabel = evaluationType === 'pre' ? '[사전 진단 피드백 & 추천 비교과]' : '[사후 성찰 피드백 & 역량 발전 가이드]';
+            const recommendedProg = evaluationType === 'pre' ? preProgramGuide[cat][levelKey] : postProgramGuide[cat][levelKey];
+
+            let diffHtml = '';
+            if (preScores && preScores[cat] !== undefined) {
+                const diff = currentScore - preScores[cat];
+                const sign = diff >= 0 ? '+' : '';
+                const colorStyle = diff >= 0 ? 'color: #10B981;' : 'color: #EF4444;';
+                diffHtml = `<span style="${colorStyle} font-size: 11px; margin-left: 6px;">(사전 대비 ${sign}${diff}점)</span>`;
+            }
+
+            summaryContainer.innerHTML += `
+                <div class="category-item cat-border-${idx}">
+                    <div class="category-header">
+                        <span class="category-title-text" style="color: ${competencyColors[idx]};">${cat}</span>
+                        <span class="category-score">${currentScore}점 / 50점 ${diffHtml}</span>
+                    </div>
+                    <div class="category-desc-box">
+                        <p><strong>• 진단 수준:</strong> ${interp.label} - ${interp.meaning}</p>
+                        <div class="rec-program-tag">
+                            <strong>${feedbackLabel}</strong><br>${recommendedProg}
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function renderDemandResult() {
+        const categories = Object.keys(careerCompetencyAssessment);
+        const sortedCategories = categories.map(cat => ({
+            name: cat,
+            score: personalCatScores[cat] || 0
+        })).sort((a, b) => a.score - b.score);
+
+        const listContainer = document.getElementById('personalDemandList');
+        listContainer.innerHTML = '';
+
+        sortedCategories.slice(0, 3).forEach((item, index) => {
+            listContainer.innerHTML += `
+                <div class="demand-item">
+                    <span class="demand-rank">${index + 1}위</span>
+                    <span class="demand-name">${programMapping[item.name]}</span>
+                    <span class="demand-badge" style="background-color: ${competencyColors[categories.indexOf(item.name)]};">${item.name} (${item.score}점)</span>
+                </div>
+            `;
+        });
+    }
+
+    // 구글 스프레드시트로 실시간 응답 데이터 전송
+    async function submitFinalData() {
+        const counselSchedule = document.getElementById('counselSchedule').value;
+        if (!counselSchedule) {
+            alert('상담 희망 일정을 선택해주세요.');
+            return;
+        }
+
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerText = "전송 중입니다...";
+
+        const payload = {
+            studentNumber: document.getElementById('studentNumber').value.trim(),
+            studentName: document.getElementById('studentName').value.trim(),
+            gender: selectedGender,
+            college: document.getElementById('collegeSelect').value,
+            department: document.getElementById('deptSelect').value,
+            grade: document.getElementById('gradeSelect').value,
+            careerStage: document.getElementById('careerStage').value,
+            evalType: evaluationType === 'pre' ? '사전' : '사후',
+            date: document.getElementById('todayDate').value,
+            counselSchedule: counselSchedule,
+            totalScore: personalTotalSum,
+            scores: personalCatScores
+        };
+
+        try {
+            await fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            alert('응답 및 상담 신청 데이터가 구글 스프레드시트에 성공적으로 전송되었습니다!');
+        } catch (err) {
+            alert('전송 중 오류가 발생했습니다: ' + err);
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerText = "구글 스프레드시트 연동 및 제출 완료";
+        }
+    }
+
+    function printReport() { window.print(); }
+
+    function downloadPDF() {
+        const element = document.getElementById('reportArea');
+        const studentId = getStudentIdentifier() || '결과보고서';
+        element.classList.add('pdf-export-mode');
+
+        const opt = {
+            margin: [10, 10, 10, 10],
+            filename: `한남대_취업역량_보고서_${studentId}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(element).save().then(() => {
+            element.classList.remove('pdf-export-mode');
+        });
+    }
+
+    function restartSurvey() {
+        currentIdx = 0;
+        scores = [];
+        personalCatScores = {};
+        personalTotalSum = 0;
+        document.getElementById('resultScreen').style.display = 'none';
+        document.getElementById('startScreen').style.display = 'flex';
+        switchResultTab('personal');
+    }
+</script>
+</body>
+</html>
